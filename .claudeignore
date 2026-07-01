@@ -1,0 +1,29 @@
+# Large generated / cache files
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+.idea/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS files
+.DS_Store
+
+# Large data / binary
+*.so
+*.whl
+
+# Logs
+*.log
+
+# Vector stores / embeddings (if any)
+*.faiss
+*.index
+vectors/
+embeddings/
