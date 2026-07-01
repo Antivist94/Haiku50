@@ -7,8 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/storage.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/app.js" defer></script>
 </head>
 <body>
   <div class="splash-screen" aria-hidden="true">
@@ -27,7 +29,7 @@
           <h1>Haiku 50</h1>
           <span>俳句</span>
         </div>
-        <p>Enter 3 to 7 words or short phrases — then add some heat with the “50 wasabi” button.</p>
+        <p>Enter 3 to 7 words, choose a language, set the sharpness — and generate a haiku.</p>
       </header>
 
       <main class="grid" id="app-grid">
@@ -59,16 +61,14 @@
           <div class="language-menu is-hidden" id="language-menu" role="listbox"></div>
         </section>
 
-        <section class="card wasabi-card">
-          <button type="button" class="wasabi-button" id="wasabi-button">
-            <span class="wasabi-drop" aria-hidden="true"></span>
-            50 wasabi
-          </button>
-          <div class="wasabi-status">
-            <div class="wasabi-dots" id="wasabi-dots" aria-hidden="true"></div>
-            <div class="spice-label" id="spice-label">Heat level: 0</div>
-            <div class="spice-max is-hidden" id="spice-max">🌶 As hot as it gets — tap again to cool down</div>
+        <section class="card sharpness-card">
+          <label class="field-title" for="sharpness-slider">Sharpness</label>
+          <input type="range" id="sharpness-slider" min="0" max="4" value="0" step="1">
+          <div class="slider-labels">
+            <span>Classic</span>
+            <span>Chaos</span>
           </div>
+          <div class="spice-label" id="spice-label">Sharpness: 0 — Classic</div>
         </section>
 
         <section class="card history-card">
@@ -83,7 +83,7 @@
         <section class="info-card">
           <div class="info-panel">
             <div>5·7·5</div>
-            <p>A haiku — three lines, one breath. Words set the image, wasabi sets the mood.</p>
+            <p>A haiku — three lines, one breath. Words set the image, sharpness sets the mood.</p>
           </div>
           <button type="button" class="generate-button" id="generate-button">Generate haiku</button>
         </section>

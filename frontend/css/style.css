@@ -23,7 +23,7 @@ body::after {
 body::before {
   inset: -5vh -4vw;
   z-index: 0;
-  background-image: url("bg.svg");
+  background-image: url("../bg.svg");
   background-position: center top;
   background-repeat: no-repeat;
   background-size: max(1560px, 116vw) auto;
@@ -55,7 +55,6 @@ textarea {
     opacity: 0;
     transform: translateY(8px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -66,11 +65,9 @@ textarea {
   0% {
     transform: scale(1);
   }
-
   40% {
     transform: scale(1.35);
   }
-
   100% {
     transform: scale(1);
   }
@@ -81,12 +78,10 @@ textarea {
     opacity: 1;
     visibility: visible;
   }
-
   78% {
     opacity: 1;
     visibility: visible;
   }
-
   100% {
     opacity: 0;
     visibility: hidden;
@@ -98,17 +93,14 @@ textarea {
     opacity: 0;
     transform: translateY(18px) scale(0.96);
   }
-
   20% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-
   78% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-
   100% {
     opacity: 0;
     transform: translateY(-10px) scale(0.99);
@@ -134,7 +126,7 @@ textarea {
   content: "";
   position: absolute;
   inset: -5vh -4vw;
-  background-image: url("bg.svg");
+  background-image: url("../bg.svg");
   background-position: center top;
   background-repeat: no-repeat;
   background-size: max(1560px, 116vw) auto;
@@ -235,7 +227,7 @@ h1 {
   grid-template-areas:
     "result result input"
     "result result lang"
-    "result result wasabi"
+    "result result sharpness"
     "history history info";
   gap: 16px;
 }
@@ -542,105 +534,54 @@ textarea:focus {
   background: #eef3e9;
 }
 
-.language-option.is-disabled {
-  color: #b3afa3;
-  cursor: default;
-}
+/* ── Sharpness (range slider) ──────────────────────────────────────────── */
 
-.language-option.is-disabled:hover {
-  background: transparent;
-}
-
-.language-native {
-  color: #c7c2b4;
-  font-family: "Noto Serif JP", serif;
-  font-size: 13px;
-}
-
-.wasabi-card {
-  grid-area: wasabi;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+.sharpness-card {
+  grid-area: sharpness;
   padding: 22px;
 }
 
-.wasabi-button {
+input[type="range"] {
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border: 1px solid #d6e3cc;
-  border-radius: 12px;
-  padding: 13px;
-  background: #eef3e9;
-  color: #3f6433;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 500;
+  height: 6px;
+  appearance: none;
+  border-radius: 3px;
+  background: #e7e3d8;
+  outline: none;
+  margin: 0;
 }
 
-.wasabi-button:hover {
-  background: #e4eedc;
-  border-color: #c2d6b3;
-}
-
-.wasabi-drop {
-  width: 18px;
-  height: 18px;
-  background: #f8f6ef;
-  border: 1.5px dashed #8fa77f;
-  border-radius: 4px;
-  display: inline-block;
-  position: relative;
-}
-
-.wasabi-drop::before,
-.wasabi-drop::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  top: 50%;
-  border-top: 1px solid #8fa77f;
-}
-
-.wasabi-drop::before {
-  transform: rotate(45deg);
-}
-
-.wasabi-drop::after {
-  transform: rotate(-45deg);
-}
-
-.wasabi-status {
-  margin-top: 16px;
-}
-
-.wasabi-dots {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.wasabi-dot {
-  width: 13px;
-  height: 13px;
-  border: 1.5px solid #d8d4c8;
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: transparent;
-  display: inline-block;
-  transition: all 0.25s ease;
+  background: #5c8a4a;
+  cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
-.wasabi-dot.is-active {
-  border-color: #5c8a4a;
+input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
   background: #5c8a4a;
-  box-shadow: 0 0 0 3px rgba(92, 138, 74, 0.14);
+  cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  color: #b3afa3;
+  font-size: 12px;
+  margin-top: 8px;
 }
 
 .spice-label {
+  margin-top: 6px;
   color: #8c897e;
   font-size: 13px;
   font-weight: 500;
@@ -650,11 +591,7 @@ textarea:focus {
   color: #5c8a4a;
 }
 
-.spice-max {
-  margin-top: 4px;
-  color: #c98a3a;
-  font-size: 11px;
-}
+/* ── History ────────────────────────────────────────────────────────────── */
 
 .history-card {
   grid-area: history;
@@ -726,6 +663,8 @@ textarea:focus {
   color: #b3afa3;
 }
 
+/* ── Info & Generate ───────────────────────────────────────────────────── */
+
 .info-card {
   grid-area: info;
   display: flex;
@@ -783,6 +722,8 @@ textarea:focus {
   display: none;
 }
 
+/* ── Responsive ────────────────────────────────────────────────────────── */
+
 @media (max-width: 979px) {
   body::before {
     background-position: 42% top;
@@ -801,7 +742,7 @@ textarea:focus {
     grid-template-areas:
       "result result"
       "input lang"
-      "wasabi info"
+      "sharpness info"
       "history history";
   }
 }
@@ -842,7 +783,7 @@ textarea:focus {
       "result"
       "input"
       "lang"
-      "wasabi"
+      "sharpness"
       "info"
       "history";
   }
