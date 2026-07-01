@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+markers = [
+    "integration: marks tests that call the real OpenAI API (skipped without a real key)",
+]
