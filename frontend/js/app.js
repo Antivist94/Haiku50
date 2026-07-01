@@ -30,7 +30,7 @@ function labelOf(code) {
 
 function countSignificantWords(text) {
   const words = text.replace(/\n/g, " ").split(" ");
-  return words.filter((w) => w.length > 3).length;
+  return words.filter((w) => w.length >= 2).length;
 }
 
 function renderEmpty() {

@@ -19,6 +19,9 @@ build/
 *.so
 *.whl
 
+# Secrets
+.env
+
 # Logs
 *.log
 

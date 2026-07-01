@@ -21,13 +21,13 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Haiku50", version="1.0.0", lifespan=lifespan)
 
+from app.routes import router
+
+app.include_router(router)
+
 # Serve static frontend if the directory exists
 frontend_path = Path(__file__).resolve().parent.parent.parent / "frontend"
 if frontend_path.is_dir():
     from fastapi.staticfiles import StaticFiles
 
     app.mount("/", StaticFiles(directory=str(frontend_path), html=True), name="frontend")
-
-from app.routes import router
-
-app.include_router(router)

@@ -1,40 +1,58 @@
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.services.moderation import check_moderation, ModerationUnavailableError
 
 
+@pytest.fixture
+def mock_openai_client():
+    """Return a mock AsyncOpenAI instance, patched at the service level."""
+    with patch("app.services.moderation.AsyncOpenAI") as mock_cls:
+        mock_client = AsyncMock()
+        mock_cls.return_value = mock_client
+        yield mock_client
+
+
 class TestCheckModeration:
-    @patch("app.services.moderation.OpenAI")
-    def test_check_moderation_clean(self, mock_openai):
-        mock_client = MagicMock()
-        mock_openai.return_value = mock_client
+    @pytest.mark.asyncio
+    async def test_check_moderation_clean(self, mock_openai_client):
         mock_result = MagicMock()
         mock_result.flagged = False
-        mock_client.moderations.create.return_value = MagicMock(results=[mock_result])
+        mock_openai_client.moderations.create = AsyncMock(return_value=MagicMock(results=[mock_result]))
 
-        result = check_moderation("clean text")
+        result = await check_moderation("clean text")
 
         assert result is True
-        mock_client.moderations.create.assert_called_once_with(input="clean text")
+        mock_openai_client.moderations.create.assert_called_once_with(input="clean text")
 
-    @patch("app.services.moderation.OpenAI")
-    def test_check_moderation_flagged(self, mock_openai):
-        mock_client = MagicMock()
-        mock_openai.return_value = mock_client
+    @pytest.mark.asyncio
+    async def test_check_moderation_flagged(self, mock_openai_client):
         mock_result = MagicMock()
         mock_result.flagged = True
-        mock_client.moderations.create.return_value = MagicMock(results=[mock_result])
+        mock_openai_client.moderations.create = AsyncMock(return_value=MagicMock(results=[mock_result]))
 
-        result = check_moderation("bad words")
+        result = await check_moderation("bad words")
 
         assert result is False
 
-    @patch("app.services.moderation.OpenAI")
-    def test_check_moderation_error(self, mock_openai):
-        mock_client = MagicMock()
-        mock_openai.return_value = mock_client
-        mock_client.moderations.create.side_effect = Exception("API unavailable")
+    @pytest.mark.asyncio
+    async def test_check_moderation_error(self, mock_openai_client):
+        mock_openai_client.moderations.create = AsyncMock(side_effect=Exception("API unavailable"))
 
         with pytest.raises(ModerationUnavailableError):
-            check_moderation("text")
+            await check_moderation("text")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("text", [
+        "violence content",
+        "hate speech",
+        "self-harm content",
+    ])
+    async def test_check_moderation_various_flagged_inputs(self, mock_openai_client, text):
+        mock_result = MagicMock()
+        mock_result.flagged = True
+        mock_openai_client.moderations.create = AsyncMock(return_value=MagicMock(results=[mock_result]))
+
+        result = await check_moderation(text)
+
+        assert result is False

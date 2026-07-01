@@ -19,7 +19,7 @@ uvicorn app.main:app --reload  # dev
 ### POST /api/generate — полный pipeline
 
 1. **Pydantic-валидация** запроса (schemas.py)
-2. **Подсчёт значимых слов** — по пробелам и переносам, предлоги/союзы ≤3 символов игнорируются
+2. **Подсчёт значимых слов** — по пробелам и переносам, токены длиной 1 символ игнорируются
 3. **Модерация** ключевых слов через OpenAI Moderation API
 4. **Сборка промта** — единый шаблон, параметры: язык, острота, ключевые слова
 5. **Вызов OpenAI** gpt-4o-mini с промтом (таймаут 30 сек)
@@ -177,15 +177,16 @@ async def check_moderation(text: str) -> bool:
 async def generate_haiku(prompt: str) -> str:
     """
     Вызывает OpenAI gpt-4o-mini с промтом.
-    Таймаут: 30 секунд.
+    Таймаут: 30 секунд (из OPENAI_TIMEOUT).
     Возвращает сырой текст ответа.
     Поднимает исключение при ошибке/таймауте.
     """
 ```
 
-- Использует `client.responses.create(model="gpt-4o-mini", input=prompt, store=True)`
+- Использует `client.chat.completions.create(model=openai_model, messages=[{"role": "user", "content": prompt}])`
+- Модель берётся из переменной окружения `OPENAI_MODEL` (по умолчанию `gpt-4o-mini`)
 - При ошибке/таймауте — поднимает `OpenAIError`
-- Извлекает `response.output_text`
+- Извлекает `response.choices[0].message.content`
 
 ## 8. main.py — Точка входа
 

@@ -1,44 +1,30 @@
-import os
-
-os.environ["OPENAI_API_KEY"] = "sk-test-fake-key"
+"""Unit tests for /api/generate endpoint with mocked dependencies."""
 
 import pytest
-from unittest.mock import patch
 from fastapi.testclient import TestClient
 
-from app.main import app
 from app.services.moderation import ModerationUnavailableError
 
 
-client = TestClient(app)
-
-
 class TestHealth:
-    def test_health(self):
+    def test_health(self, client):
         response = client.get("/health")
         assert response.status_code == 200
         assert response.json() == {"status": "ok"}
 
 
-class TestGenerate:
-    @patch("app.routes.check_moderation")
-    @patch("app.routes.generate_haiku")
-    def test_generate_success(self, mock_generate, mock_moderation):
-        mock_moderation.return_value = True
-        mock_generate.return_value = "Тихий снегопад...\nЛуна в ночи застыла\nВетер молчит"
-
-        response = client.post(
-            "/api/generate",
-            json={"keywords": "луна тишина снег", "language": "ru", "sharpness": 0},
-        )
-
+class TestGenerateSuccess:
+    def test_generate_success(self, client, valid_request, mock_moderation_pass, mock_openai_success):
+        response = client.post("/api/generate", json=valid_request)
         assert response.status_code == 200
         data = response.json()
-        assert data["haiku"] == "Тихий снегопад...\nЛуна в ночи застыла\nВетер молчит"
-        assert data["language"] == "ru"
+        assert data["haiku"] == "haiku line one\nhaiku line two\nhaiku line three"
+        assert data["language"] == "en"
         assert data["sharpness"] == 0
 
-    def test_generate_too_few_keywords(self):
+
+class TestGenerateValidation:
+    def test_generate_too_few_keywords(self, client):
         response = client.post(
             "/api/generate",
             json={"keywords": "луна", "language": "ru", "sharpness": 0},
@@ -46,11 +32,11 @@ class TestGenerate:
         assert response.status_code == 422
         assert response.json()["code"] == "too_few_keywords"
 
-    def test_generate_too_many_keywords(self):
+    def test_generate_too_many_keywords(self, client):
         response = client.post(
             "/api/generate",
             json={
-                "keywords": "один два три четыре пять шесть семь восемь девять",
+                "keywords": "одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать",
                 "language": "ru",
                 "sharpness": 0,
             },
@@ -58,53 +44,43 @@ class TestGenerate:
         assert response.status_code == 422
         assert response.json()["code"] == "too_many_keywords"
 
-    def test_generate_invalid_language(self):
+    @pytest.mark.parametrize("language,code", [
+        ("fr", "invalid_language"),
+        ("de", "invalid_language"),
+        ("", "invalid_language"),
+        ("ru ", "invalid_language"),  # trailing space not in VALID_LANGUAGES
+    ])
+    def test_generate_invalid_language(self, client, language, code):
         response = client.post(
             "/api/generate",
-            json={"keywords": "moon silence snow", "language": "fr", "sharpness": 0},
+            json={"keywords": "moon silence snow", "language": language, "sharpness": 0},
         )
         assert response.status_code == 422
-        assert response.json()["code"] == "invalid_language"
+        assert response.json()["code"] == code
 
-    @pytest.mark.parametrize("sharpness", [-1, 5])
-    def test_generate_invalid_sharpness(self, sharpness):
+    @pytest.mark.parametrize("sharpness", [-1, 5, 999, -100])
+    def test_generate_invalid_sharpness(self, client, sharpness):
         response = client.post(
             "/api/generate",
             json={"keywords": "moon silence snow", "language": "en", "sharpness": sharpness},
         )
         assert response.status_code == 422
 
-    @patch("app.routes.check_moderation")
-    def test_generate_moderation_blocked(self, mock_moderation):
-        mock_moderation.return_value = False
 
-        response = client.post(
-            "/api/generate",
-            json={"keywords": "moon silence snow", "language": "en", "sharpness": 0},
-        )
+class TestGenerateModeration:
+    def test_generate_moderation_blocked(self, client, valid_request, mock_moderation_block):
+        response = client.post("/api/generate", json=valid_request)
         assert response.status_code == 400
         assert response.json()["code"] == "content_policy_violation"
 
-    @patch("app.routes.check_moderation")
-    def test_generate_moderation_unavailable(self, mock_moderation):
-        mock_moderation.side_effect = ModerationUnavailableError()
-
-        response = client.post(
-            "/api/generate",
-            json={"keywords": "moon silence snow", "language": "en", "sharpness": 0},
-        )
+    def test_generate_moderation_unavailable(self, client, valid_request, mock_moderation_unavailable):
+        response = client.post("/api/generate", json=valid_request)
         assert response.status_code == 502
         assert response.json()["code"] == "moderation_unavailable"
 
-    @patch("app.routes.check_moderation")
-    @patch("app.routes.generate_haiku")
-    def test_generate_openai_error(self, mock_generate, mock_moderation):
-        mock_moderation.return_value = True
-        mock_generate.side_effect = Exception("OpenAI error")
 
-        response = client.post(
-            "/api/generate",
-            json={"keywords": "moon silence snow", "language": "en", "sharpness": 0},
-        )
+class TestGenerateOpenAIError:
+    def test_generate_openai_error(self, client, valid_request, mock_moderation_pass, mock_openai_error):
+        response = client.post("/api/generate", json=valid_request)
         assert response.status_code == 502
         assert response.json()["code"] == "openai_api_error"

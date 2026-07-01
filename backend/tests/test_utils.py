@@ -5,23 +5,22 @@ from app.routes import count_significant_words, clean_haiku_response
 
 
 class TestCountSignificantWords:
-    """count_significant_words: words >3 chars are significant."""
+    """count_significant_words: words >=2 chars are significant."""
 
     def test_zero_significant(self):
         assert count_significant_words("") == 0
-        assert count_significant_words("a be ce") == 0
-        assert count_significant_words("и в на") == 0
+        assert count_significant_words("a b c") == 0
+        assert count_significant_words("и в") == 0
 
-    def test_two_significant(self):
-        assert count_significant_words("moon sun") == 0  # all ≤3
-        assert count_significant_words("луна мир") == 1   # луна=4 → 1
-        assert count_significant_words("a bc def ghij") == 1
+    def test_one_significant(self):
+        assert count_significant_words("на") == 1
+        assert count_significant_words("a be") == 1
         assert count_significant_words("word") == 1
 
     def test_exactly_three_significant(self):
         assert count_significant_words("луна тишина снег") == 3
         assert count_significant_words("moon silence snow") == 3
-        assert count_significant_words("один два три четыре") == 1  # only четыре ≥4
+        assert count_significant_words("на под луна") == 3  # на=2, под=3, луна=4
 
     def test_exactly_seven_significant(self):
         text = "одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать"
@@ -35,9 +34,9 @@ class TestCountSignificantWords:
         assert count_significant_words("луна\nтишина\nснег") == 3
 
     def test_short_words_filtered(self):
-        """Prepositions/particles ≤3 are ignored in count."""
+        """Only single-character tokens are filtered out."""
         text = "и в на луна тишина снег под"
-        assert count_significant_words(text) == 3  # луна, тишина, снег
+        assert count_significant_words(text) == 5  # на, луна, тишина, снег, под
 
 
 class TestCleanHaikuResponse:

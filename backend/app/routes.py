@@ -1,3 +1,5 @@
+import sys
+
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
@@ -6,6 +8,12 @@ from app.prompts import build_prompt, LANGUAGE_NAMES
 from app.services.moderation import check_moderation, ModerationUnavailableError
 from app.services.haiku_generator import generate_haiku
 
+
+def _error(detail: str, code: str) -> dict:
+    print(f"[ERROR] {code}: {detail}", file=sys.stderr)
+    return {"detail": detail, "code": code}
+
+
 router = APIRouter()
 
 VALID_LANGUAGES = set(LANGUAGE_NAMES.keys())
@@ -13,7 +21,7 @@ VALID_LANGUAGES = set(LANGUAGE_NAMES.keys())
 
 def count_significant_words(text: str) -> int:
     words = text.replace("\n", " ").split()
-    return sum(1 for w in words if len(w) > 3)
+    return sum(1 for w in words if len(w) >= 2)
 
 
 def clean_haiku_response(text: str) -> str:
@@ -48,7 +56,7 @@ async def generate(request: GenerateRequest):
     if language not in VALID_LANGUAGES:
         return JSONResponse(
             status_code=422,
-            content={"detail": "Выберите язык из списка", "code": "invalid_language"},
+            content=_error("Выберите язык из списка", "invalid_language"),
         )
 
     # 2. Count significant words
@@ -56,47 +64,47 @@ async def generate(request: GenerateRequest):
     if word_count < 3:
         return JSONResponse(
             status_code=422,
-            content={"detail": "Введите минимум 3 слова", "code": "too_few_keywords"},
+            content=_error("Введите минимум 3 слова", "too_few_keywords"),
         )
     if word_count > 7:
         return JSONResponse(
             status_code=422,
-            content={"detail": "Максимум 7 слов", "code": "too_many_keywords"},
+            content=_error("Максимум 7 слов", "too_many_keywords"),
         )
 
     # 3. Moderation
     try:
-        allowed = check_moderation(keywords)
+        allowed = await check_moderation(keywords)
     except ModerationUnavailableError:
         return JSONResponse(
             status_code=502,
-            content={
-                "detail": "Сервер модерации временно недоступен. Попробуйте позже",
-                "code": "moderation_unavailable",
-            },
+            content=_error(
+                "Сервер модерации временно недоступен. Попробуйте позже",
+                "moderation_unavailable",
+            ),
         )
 
     if not allowed:
         return JSONResponse(
             status_code=400,
-            content={
-                "detail": "Текст содержит недопустимый контент. Уберите оскорбления и попробуйте снова",
-                "code": "content_policy_violation",
-            },
+            content=_error(
+                "Текст содержит недопустимый контент. Уберите оскорбления и попробуйте снова",
+                "content_policy_violation",
+            ),
         )
 
     # 4. Build prompt & generate
     prompt = build_prompt(keywords, language, sharpness)
 
     try:
-        raw = generate_haiku(prompt)
+        raw = await generate_haiku(prompt)
     except Exception:
         return JSONResponse(
             status_code=502,
-            content={
-                "detail": "Сервер генерации временно недоступен. Попробуйте позже",
-                "code": "openai_api_error",
-            },
+            content=_error(
+                "Сервер генерации временно недоступен. Попробуйте позже",
+                "openai_api_error",
+            ),
         )
 
     # 5. Clean response
@@ -104,10 +112,10 @@ async def generate(request: GenerateRequest):
     if not haiku:
         return JSONResponse(
             status_code=502,
-            content={
-                "detail": "Сервер генерации временно недоступен. Попробуйте позже",
-                "code": "openai_api_error",
-            },
+            content=_error(
+                "Сервер генерации временно недоступен. Попробуйте позже",
+                "openai_api_error",
+            ),
         )
 
     return GenerateResponse(haiku=haiku, language=language, sharpness=sharpness)

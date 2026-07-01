@@ -1,9 +1,14 @@
 import os
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
-from typing import Optional
 
 import pytest
+from dotenv import load_dotenv
 from fastapi.testclient import TestClient
+
+# Load .env from the project root so a real key is available for integration tests
+_env_path = Path(__file__).resolve().parent.parent.parent / ".env"
+load_dotenv(_env_path)
 
 # Ensure a test API key exists before importing app.main (lifespan checks it)
 os.environ.setdefault("OPENAI_API_KEY", "sk-test-fake-key")
